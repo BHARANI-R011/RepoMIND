@@ -112,3 +112,19 @@ def test_exact_method_stays_first_and_semantic_results_fill_remaining_slots():
     assert results[0]["match_type"] == "exact_symbol"
     assert any(r["match_type"] == "semantic" for r in results)
     assert len(results) == 3
+
+
+def test_non_test_query_deprioritizes_bench_and_tests_paths():
+    rows = [
+        record("bench_hit", "bench_runner", "function", file="bench/m2/eval.mjs"),
+        record("test_hit", "test_store", "function", file="tests/store.test.mjs"),
+        record("src_hit", "registerTools", "function", file="src/server.ts"),
+    ]
+    retriever = make_retriever(rows, semantic_order=["bench_hit", "test_hit", "src_hit"])
+
+    results = retriever.retrieve("How does server register tools?", n_results=3)
+    assert results[0]["metadata"]["file"] == "src/server.ts"
+
+    # When query explicitly asks about tests/bench, preserve semantic order.
+    bench_results = retriever.retrieve("How does bench runner work?", n_results=3)
+    assert bench_results[0]["metadata"]["file"] == "bench/m2/eval.mjs"

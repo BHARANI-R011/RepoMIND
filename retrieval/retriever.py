@@ -35,6 +35,13 @@ _GENERIC_LOWER_SYMBOLS = {
 }
 
 
+_NON_PROD_PATH_RE = re.compile(
+    r"(?:^|/)(?:tests?|bench(?:marks?)?|e2e|__tests__|fixtures?)/",
+    re.I,
+)
+_TEST_QUERY_TERMS = {"test", "tests", "testing", "bench", "benchmark", "benchmarks", "e2e", "fixture", "fixtures", "spec"}
+
+
 class CodeRetriever:
     """Code retrieval using semantic search, BM25, RRF and reranking."""
 
@@ -734,6 +741,19 @@ class CodeRetriever:
                     query=query,
                     candidates=ranking_candidates[:rerank_cap],
                 )
+
+        # De-prioritize bench/test/fixture paths on general architectural queries
+        # unless the user explicitly asks about tests or benchmarks.
+        query_words = {w.lower() for w in _WORD_RE.findall(query)}
+        if not (query_words & _TEST_QUERY_TERMS):
+            def _is_non_prod(item: dict[str, Any]) -> bool:
+                fpath = str((item.get("metadata") or {}).get("file") or "").replace("\\", "/")
+                return bool(_NON_PROD_PATH_RE.search(fpath))
+
+            if ranking_candidates:
+                prod = [c for c in ranking_candidates if not _is_non_prod(c)]
+                non_prod = [c for c in ranking_candidates if _is_non_prod(c)]
+                ranking_candidates = [*prod, *non_prod]
 
         # Keep exact symbol matches first, then interleave related class members
         # with the best semantic/hybrid candidates so neither starves the other.

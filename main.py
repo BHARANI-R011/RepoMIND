@@ -1,4 +1,4 @@
-"""CodeRAG CLI: ingest GitHub repositories, ask questions, and diagnose bugs."""
+"""RepoMind CLI: ingest GitHub repositories, ask questions, and diagnose bugs."""
 
 from __future__ import annotations
 
@@ -185,7 +185,7 @@ def start_interactive_session(
     _, msg = provider.is_available()
 
     print("\n" + "=" * 68)
-    print(f"CodeRAG AI Assistant — Collection: {collection_name}")
+    print(f"RepoMind AI Assistant — Collection: {collection_name}")
     print(f"LLM Mode: {config.provider_type.upper()} | {msg}")
     print("=" * 68)
 
@@ -257,8 +257,8 @@ def start_interactive_session(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="coderag",
-        description="CodeRAG — Repository Intelligence & Bug-Tracing Assistant",
+        prog="repomind",
+        description="RepoMind — Repository Intelligence & Bug-Tracing Assistant",
     )
     sub = parser.add_subparsers(dest="command")
 
@@ -363,7 +363,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Interactive fallback when invoked without subcommands
     print("=" * 68)
-    print("CodeRAG — Repository Intelligence & Bug-Tracing Assistant")
+    print("RepoMind — Repository Intelligence & Bug-Tracing Assistant")
     print("=" * 68)
     print("Supported files: .py, .java, .ts, .tsx, .js, .jsx, .md, .toml, .yaml, .properties, .xml\n")
 

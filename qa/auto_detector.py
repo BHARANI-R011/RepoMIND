@@ -159,15 +159,79 @@ def _scan_python_file(path: Path, rel_path: str, source: str) -> list[DetectedIs
     return issues
 
 
+def _strip_c_style_comments(source: str) -> list[str]:
+    """Replace // and /* */ comments with spaces while preserving line numbers."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    state = "normal"
+    quote = ""
+
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+
+        if state == "normal":
+            if ch == "/" and nxt == "/":
+                state = "line_comment"
+                out.append("  ")
+                i += 2
+                continue
+            if ch == "/" and nxt == "*":
+                state = "block_comment"
+                out.append("  ")
+                i += 2
+                continue
+            if ch in {'"', "'", "`"}:
+                state = "string"
+                quote = ch
+            out.append(ch)
+            i += 1
+        elif state == "line_comment":
+            if ch == "\n":
+                state = "normal"
+                out.append("\n")
+            else:
+                out.append(" ")
+            i += 1
+        elif state == "block_comment":
+            if ch == "*" and nxt == "/":
+                state = "normal"
+                out.append("  ")
+                i += 2
+            elif ch == "\n":
+                out.append("\n")
+                i += 1
+            else:
+                out.append(" ")
+                i += 1
+        elif state == "string":
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(source[i + 1])
+                i += 2
+            elif ch == quote:
+                state = "normal"
+                i += 1
+            else:
+                i += 1
+
+    return "".join(out).splitlines()
+
+
 def _scan_regex_patterns(
     rel_path: str,
     lines: list[str],
     patterns: list[tuple[re.Pattern[str], str, str, str, str]],
+    *,
+    raw_lines: list[str] | None = None,
 ) -> list[DetectedIssue]:
     issues: list[DetectedIssue] = []
+    source_lines = raw_lines or lines
     for idx, line in enumerate(lines, start=1):
         for pat, sev, cat, title, desc in patterns:
             if pat.search(line):
+                snippet = source_lines[idx - 1].strip() if idx - 1 < len(source_lines) else line.strip()
                 issues.append(DetectedIssue(
                     severity=sev,
                     category=cat,
@@ -175,7 +239,7 @@ def _scan_regex_patterns(
                     line=idx,
                     title=title,
                     description=desc,
-                    snippet=line.strip(),
+                    snippet=snippet,
                 ))
     return issues
 
@@ -212,9 +276,11 @@ def scan_repository(repo_path: str | Path, max_files: int = 1000) -> dict[str, A
         if ext == ".py":
             issues.extend(_scan_python_file(path, rel_path, source))
         elif ext in {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}:
-            issues.extend(_scan_regex_patterns(rel_path, lines, _JS_TS_PATTERNS))
+            code_lines = _strip_c_style_comments(source)
+            issues.extend(_scan_regex_patterns(rel_path, code_lines, _JS_TS_PATTERNS, raw_lines=lines))
         elif ext == ".java":
-            issues.extend(_scan_regex_patterns(rel_path, lines, _JAVA_PATTERNS))
+            code_lines = _strip_c_style_comments(source)
+            issues.extend(_scan_regex_patterns(rel_path, code_lines, _JAVA_PATTERNS, raw_lines=lines))
 
         # Secret checks across code files (skip .md / tests)
         if ext not in {".md"} and "/tests/" not in f"/{rel_path}" and not rel_path.startswith("tests/"):

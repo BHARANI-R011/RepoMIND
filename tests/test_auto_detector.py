@@ -42,3 +42,14 @@ def test_resolve_repo_path_for_collection(tmp_path: Path):
 
     resolved = resolve_repo_path_for_collection("owner__my-repo", data_dir=tmp_path)
     assert resolved == repo_dir
+
+
+def test_scan_repository_ignores_patterns_inside_comments(tmp_path: Path):
+    (tmp_path / "score.mjs").write_text(
+        "// Pure parts of the M2 eval (bench/m2/eval.mjs)\n"
+        "/* eval('should be ignored') catch (e) {} */\n"
+        "export function score(x) { return x + 1; }\n",
+        encoding="utf-8",
+    )
+    report = scan_repository(tmp_path)
+    assert report["total_issues"] == 0

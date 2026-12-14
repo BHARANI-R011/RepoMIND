@@ -1,12 +1,12 @@
-# CodeRAG — Complete Setup & Usage Guide
+# RepoMind — Complete Setup & Usage Guide
 
-CodeRAG is a local-first Repository Intelligence & Bug-Tracing Assistant supporting **Python**, **Java**, **TypeScript/JavaScript** (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`), and configuration/documentation files (`.md`, `.toml`, `.yaml`, `.yml`, `.properties`, `.xml`).
+RepoMind is a local-first Repository Intelligence & Bug-Tracing Assistant supporting **Python**, **Java**, **TypeScript/JavaScript** (`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`), and configuration/documentation files (`.md`, `.toml`, `.yaml`, `.yml`, `.properties`, `.xml`).
 
 ---
 
 ## 1. Environment Setup
 
-Always run CodeRAG using the project virtual environment (`.venv`) so all dependencies (`chromadb`, `torch`, `transformers`, `javalang`, `streamlit`, `pytest`) match tested versions.
+Always run RepoMind using the project virtual environment (`.venv`) so all dependencies (`chromadb`, `torch`, `transformers`, `javalang`, `streamlit`, `pytest`) match tested versions.
 
 ```powershell
 # Activate the virtual environment (Windows PowerShell)
@@ -37,7 +37,7 @@ You can configure or switch between **Cloud API Key** and **Local LLM** at any t
 - Non-secret settings are saved in `.coderag/config.json`.
 
 ### Option B: Local LLM
-- CodeRAG automatically inspects your CPU, RAM, disk space, and NVIDIA GPU/VRAM (`bitsandbytes` 4-bit NF4 support).
+- RepoMind automatically inspects your CPU, RAM, disk space, and NVIDIA GPU/VRAM (`bitsandbytes` 4-bit NF4 support).
 - On a 4 GB VRAM GPU (e.g., RTX 3050 Laptop), `Qwen/Qwen2.5-Coder-1.5B-Instruct` (4-bit) is recommended for reliable headroom alongside the embedding and reranker models.
 - Models are downloaded into `models/` and verified before saving.
 
