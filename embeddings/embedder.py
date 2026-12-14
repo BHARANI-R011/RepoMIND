@@ -1,11 +1,14 @@
+import os
 import numpy as np
 import torch
+from dotenv import load_dotenv
 
 from tqdm.auto import tqdm
 from transformers import AutoTokenizer, AutoModel
 
+load_dotenv()
 
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+MODEL_NAME = "jinaai/jina-embeddings-v2-base-code"
 
 
 class TransformerSentenceEncoder:
@@ -72,9 +75,9 @@ class TransformerSentenceEncoder:
         """Add the model's boundary tokens without relying on legacy APIs.
 
         Some installed tokenizer implementations no longer expose
-        `build_inputs_with_special_tokens` or `prepare_for_model`. The configured
-        all-MiniLM-L6-v2 tokenizer is BERT-style, so CLS/content/SEP is a safe
-        fallback when the helper is unavailable.
+        `build_inputs_with_special_tokens` or `prepare_for_model`. Most BERT-style
+        tokenizers use CLS/content/SEP tokens as a safe fallback when the helper
+        is unavailable.
         """
         builder = getattr(self.tokenizer, "build_inputs_with_special_tokens", None)
         if callable(builder):
@@ -236,9 +239,14 @@ class TransformerSentenceEncoder:
 class CodeEmbedder:
     """Create semantic embeddings for CodeRAG code chunks."""
 
-    def __init__(self, model_name: str = MODEL_NAME):
-        self.model_name = model_name
-        self.model = TransformerSentenceEncoder(model_name)
+    def __init__(self, model_name: str | None = None):
+        resolved_model = (
+            model_name
+            or os.getenv("EMBEDDING_MODEL")
+            or MODEL_NAME
+        ).strip()
+        self.model_name = resolved_model
+        self.model = TransformerSentenceEncoder(resolved_model)
 
     @staticmethod
     def prepare_text(chunk: dict) -> str:

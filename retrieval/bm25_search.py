@@ -34,6 +34,10 @@ class BM25CodeSearch:
     """Keyword search over code chunks stored in ChromaDB."""
 
     def __init__(self, collection: Any):
+        self.refresh(collection)
+
+    def refresh(self, collection: Any) -> None:
+        """Build or rebuild the in-memory BM25 index from a Chroma collection."""
         records = collection.get(
             include=["documents", "metadatas"]
         )
@@ -48,20 +52,26 @@ class BM25CodeSearch:
         if not self.ids or not self.documents:
             raise ValueError("No code chunks found in ChromaDB.")
 
-        # Tokenize every stored code chunk.
+        # Tokenize every stored code chunk together with key metadata fields
+        # so queries referencing file paths, class names, or symbol names match.
         self.corpus = [
-            tokenize(document or "")
-            for document in self.documents
+            tokenize(
+                " ".join(
+                    part
+                    for part in (
+                        str((metadata or {}).get("file") or ""),
+                        str((metadata or {}).get("class_name") or ""),
+                        str((metadata or {}).get("name") or ""),
+                        str(document or ""),
+                    )
+                    if part
+                )
+            )
+            for document, metadata in zip(self.documents, self.metadatas)
         ]
 
         if not any(self.corpus):
             raise ValueError("No searchable code terms found.")
-
-        self.vocabulary = {
-            token
-            for document_tokens in self.corpus
-            for token in document_tokens
-        }
 
         # Build the BM25 keyword index.
         self.bm25 = BM25Okapi(self.corpus)
@@ -74,21 +84,43 @@ class BM25CodeSearch:
     def search(
         self,
         query: str,
-        n_results: int = 5
+        n_results: int = 5,
+        where: dict | None = None,
     ) -> list[dict[str, Any]]:
-        """Return code chunks ranked by BM25 relevance."""
+
         query_tokens = tokenize(query.strip())
 
         if not query_tokens:
             return []
 
-        if not self.vocabulary.intersection(query_tokens):
+        # Apply metadata filters before ranking.
+        filters = where or {}
+
+        candidate_indices = [
+            index
+            for index, metadata in enumerate(self.metadatas)
+            if all(
+                metadata.get(key) == value
+                for key, value in filters.items()
+            )
+        ]
+
+        if not candidate_indices:
+            return []
+
+        # Check whether query words exist in filtered chunks.
+        query_token_set = set(query_tokens)
+        if not any(
+            query_token_set.intersection(self.corpus[index])
+            for index in candidate_indices
+        ):
             return []
 
         scores = self.bm25.get_scores(query_tokens)
 
+        # Rank only the filtered candidates.
         ranked_indices = sorted(
-            range(len(scores)),
+            candidate_indices,
             key=lambda index: float(scores[index]),
             reverse=True,
         )

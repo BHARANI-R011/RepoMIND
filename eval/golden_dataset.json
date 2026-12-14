@@ -1,0 +1,195 @@
+[
+  {
+    "id": "req-01",
+    "repo": "requests",
+    "kind": "qa",
+    "query": "How does HTTPAdapter initialize urllib3 connection pools and send requests?",
+    "expected_files": ["src/requests/adapters.py"],
+    "expected_symbols": ["HTTPAdapter", "init_poolmanager", "send"]
+  },
+  {
+    "id": "req-02",
+    "repo": "requests",
+    "kind": "qa",
+    "query": "Explain HTTPDigestAuth authentication flow and handle_401",
+    "expected_files": ["src/requests/auth.py"],
+    "expected_symbols": ["HTTPDigestAuth", "handle_401", "build_digest_header"]
+  },
+  {
+    "id": "req-03",
+    "repo": "requests",
+    "kind": "qa",
+    "query": "How does Session mount adapters and resolve get_adapter?",
+    "expected_files": ["src/requests/sessions.py"],
+    "expected_symbols": ["Session", "mount", "get_adapter"]
+  },
+  {
+    "id": "req-04",
+    "repo": "requests",
+    "kind": "qa",
+    "query": "How are redirects resolved in SessionRedirectMixin?",
+    "expected_files": ["src/requests/sessions.py"],
+    "expected_symbols": ["SessionRedirectMixin", "resolve_redirects"]
+  },
+  {
+    "id": "req-05",
+    "repo": "requests",
+    "kind": "qa",
+    "query": "How does PreparedRequest prepare URLs, headers, and bodies?",
+    "expected_files": ["src/requests/models.py"],
+    "expected_symbols": ["PreparedRequest", "prepare", "prepare_url", "prepare_body"]
+  },
+  {
+    "id": "req-06",
+    "repo": "requests",
+    "kind": "qa",
+    "query": "How does Response.json decode JSON content?",
+    "expected_files": ["src/requests/models.py"],
+    "expected_symbols": ["Response", "json"]
+  },
+  {
+    "id": "req-07",
+    "repo": "requests",
+    "kind": "qa",
+    "query": "How does RequestsCookieJar store and merge cookies?",
+    "expected_files": ["src/requests/cookies.py"],
+    "expected_symbols": ["RequestsCookieJar", "merge_cookies"]
+  },
+  {
+    "id": "req-08",
+    "repo": "requests",
+    "kind": "qa",
+    "query": "How does CaseInsensitiveDict handle case-insensitive header lookups?",
+    "expected_files": ["src/requests/structures.py"],
+    "expected_symbols": ["CaseInsensitiveDict"]
+  },
+  {
+    "id": "req-09",
+    "repo": "requests",
+    "kind": "qa",
+    "query": "What does the top-level request function in api.py do?",
+    "expected_files": ["src/requests/api.py"],
+    "expected_symbols": ["request", "get", "post"]
+  },
+  {
+    "id": "req-10",
+    "repo": "requests",
+    "kind": "qa",
+    "query": "How are proxy settings and environment proxies resolved?",
+    "expected_files": ["src/requests/utils.py", "src/requests/adapters.py"],
+    "expected_symbols": ["get_environ_proxies", "select_proxy"]
+  },
+  {
+    "id": "req-11",
+    "repo": "requests",
+    "kind": "bug",
+    "query": "Traceback (most recent call last):\n  File \"src/requests/sessions.py\", line 740, in send\n    adapter = self.get_adapter(url=request.url)\nrequests.exceptions.InvalidSchema: No connection adapters were found for 'ftp://example.com'",
+    "expected_files": ["src/requests/sessions.py", "src/requests/exceptions.py"],
+    "expected_symbols": ["get_adapter", "send", "InvalidSchema"]
+  },
+  {
+    "id": "req-12",
+    "repo": "requests",
+    "kind": "bug",
+    "query": "Traceback (most recent call last):\n  File \"src/requests/adapters.py\", line 519, in send\n    raise ConnectionError(e, request=request)\nrequests.exceptions.ConnectionError: Max retries exceeded with url",
+    "expected_files": ["src/requests/adapters.py", "src/requests/exceptions.py"],
+    "expected_symbols": ["send", "ConnectionError"]
+  },
+  {
+    "id": "pet-01",
+    "repo": "spring-petclinic",
+    "kind": "qa",
+    "query": "How does OwnerController handle finding owners and pagination?",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"],
+    "expected_symbols": ["OwnerController", "processFindForm"]
+  },
+  {
+    "id": "pet-02",
+    "repo": "spring-petclinic",
+    "kind": "qa",
+    "query": "How does OwnerController create and update an Owner?",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"],
+    "expected_symbols": ["OwnerController", "processCreationForm", "processUpdateForm"]
+  },
+  {
+    "id": "pet-03",
+    "repo": "spring-petclinic",
+    "kind": "qa",
+    "query": "What fields and relationships are defined on the Owner entity?",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/owner/Owner.java"],
+    "expected_symbols": ["Owner", "getPets", "addPet"]
+  },
+  {
+    "id": "pet-04",
+    "repo": "spring-petclinic",
+    "kind": "qa",
+    "query": "How does PetValidator validate Pet name, type, and birthDate?",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java"],
+    "expected_symbols": ["PetValidator", "validate", "supports"]
+  },
+  {
+    "id": "pet-05",
+    "repo": "spring-petclinic",
+    "kind": "qa",
+    "query": "How does PetController bind PetType and process pet creation?",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/owner/PetController.java"],
+    "expected_symbols": ["PetController", "populatePetTypes", "processCreationForm"]
+  },
+  {
+    "id": "pet-06",
+    "repo": "spring-petclinic",
+    "kind": "qa",
+    "query": "How does PetTypeFormatter parse and print PetType objects?",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/owner/PetTypeFormatter.java"],
+    "expected_symbols": ["PetTypeFormatter", "parse", "print"]
+  },
+  {
+    "id": "pet-07",
+    "repo": "spring-petclinic",
+    "kind": "qa",
+    "query": "How does VisitController load pets and save new visits?",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/owner/VisitController.java"],
+    "expected_symbols": ["VisitController", "loadPetWithVisit", "processNewVisitForm"]
+  },
+  {
+    "id": "pet-08",
+    "repo": "spring-petclinic",
+    "kind": "qa",
+    "query": "How does VetController serve veterinarian lists as HTML and XML/JSON?",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/vet/VetController.java"],
+    "expected_symbols": ["VetController", "showVetList", "showResourcesVetList"]
+  },
+  {
+    "id": "pet-09",
+    "repo": "spring-petclinic",
+    "kind": "qa",
+    "query": "How is caching configured in CacheConfiguration?",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java"],
+    "expected_symbols": ["CacheConfiguration"]
+  },
+  {
+    "id": "pet-10",
+    "repo": "spring-petclinic",
+    "kind": "qa",
+    "query": "What does CrashController do when /oups is requested?",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/system/CrashController.java"],
+    "expected_symbols": ["CrashController", "triggerException"]
+  },
+  {
+    "id": "pet-11",
+    "repo": "spring-petclinic",
+    "kind": "bug",
+    "query": "java.lang.RuntimeException: Expected: controller used to showcase what happens when an exception is thrown\n\tat org.springframework.samples.petclinic.system.CrashController.triggerException(CrashController.java:33)",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/system/CrashController.java"],
+    "expected_symbols": ["CrashController", "triggerException"]
+  },
+  {
+    "id": "pet-12",
+    "repo": "spring-petclinic",
+    "kind": "bug",
+    "query": "org.springframework.validation.BindException: Field error in object 'pet' on field 'birthDate'\n\tat org.springframework.samples.petclinic.owner.PetValidator.validate(PetValidator.java:46)",
+    "expected_files": ["src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java"],
+    "expected_symbols": ["PetValidator", "validate"]
+  }
+]
+

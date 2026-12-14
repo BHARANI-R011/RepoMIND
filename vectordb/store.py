@@ -1,3 +1,4 @@
+import hashlib
 import chromadb
 import numpy as np
 from pathlib import Path
@@ -52,7 +53,8 @@ class ChromaStore:
 
         self.collection = (
             self.client.get_or_create_collection(
-                name=collection_name
+                name=collection_name,
+                metadata={"hnsw:space": "cosine"},
             )
         )
 
@@ -60,6 +62,12 @@ class ChromaStore:
             f"[INFO] Collection: "
             f"{collection_name}"
         )
+
+    @staticmethod
+    def chunk_content_hash(chunk: dict) -> str:
+        """Compute a short deterministic hash of chunk source text."""
+        code = str(chunk.get("code", ""))
+        return hashlib.sha256(code.encode("utf-8")).hexdigest()[:16]
 
     @staticmethod
     def metadata_from_chunk(chunk: dict) -> dict:
@@ -87,14 +95,46 @@ class ChromaStore:
             "end_line": int(
                 chunk.get("end_line", 0)
             ),
+            "content_hash": ChromaStore.chunk_content_hash(chunk),
         }
+
+    def plan_incremental_sync(
+        self,
+        chunks: list[dict],
+    ) -> tuple[list[dict], list[str]]:
+        """Diff incoming chunks against stored hashes; return (to_upsert, stale_ids)."""
+        existing = self.collection.get(include=["metadatas"])
+        existing_ids = existing.get("ids") or []
+        existing_metas = existing.get("metadatas") or [{} for _ in existing_ids]
+        stored_hashes = {
+            str(cid): (meta or {}).get("content_hash")
+            for cid, meta in zip(existing_ids, existing_metas)
+        }
+
+        current_ids = {str(chunk["chunk_id"]) for chunk in chunks}
+        to_upsert = [
+            chunk
+            for chunk in chunks
+            if stored_hashes.get(str(chunk["chunk_id"])) != self.chunk_content_hash(chunk)
+        ]
+        stale_ids = [cid for cid in stored_hashes if cid not in current_ids]
+        return to_upsert, stale_ids
+
+    def delete_ids(self, ids: list[str], batch_size: int = 500) -> int:
+        """Delete stale chunk IDs from ChromaDB in batches."""
+        if not ids:
+            return 0
+        for start in range(0, len(ids), batch_size):
+            self.collection.delete(ids=ids[start:start + batch_size])
+        return len(ids)
 
     def add_chunks(
         self,
         chunks: list[dict],
         embeddings: np.ndarray,
+        batch_size: int = 500,
     ) -> None:
-        """Store code chunks, embeddings and metadata."""
+        """Store code chunks, embeddings and metadata in safe batches."""
 
         if not chunks:
             raise ValueError(
@@ -106,6 +146,9 @@ class ChromaStore:
                 "Number of chunks and embeddings "
                 "must be identical."
             )
+
+        if batch_size < 1:
+            raise ValueError("batch_size must be at least 1.")
 
         ids = [
             str(chunk["chunk_id"])
@@ -130,12 +173,14 @@ class ChromaStore:
             f"[INFO] Storing {len(chunks)} chunks..."
         )
 
-        self.collection.upsert(
-            ids=ids,
-            documents=documents,
-            metadatas=metadatas,
-            embeddings=vectors,
-        )
+        for start in range(0, len(chunks), batch_size):
+            end = start + batch_size
+            self.collection.upsert(
+                ids=ids[start:end],
+                documents=documents[start:end],
+                metadatas=metadatas[start:end],
+                embeddings=vectors[start:end],
+            )
 
         print(
             f"[SUCCESS] Stored "
@@ -146,25 +191,51 @@ class ChromaStore:
         """Return number of stored chunks."""
         return self.collection.count()
 
+    @staticmethod
+    def list_collections(persist_path: str = CHROMA_PATH) -> list[str]:
+        """Return names of all non-empty collections in the Chroma store."""
+        path = Path(persist_path)
+        if not path.exists():
+            return []
+        client = chromadb.PersistentClient(path=str(path))
+        collections = client.list_collections()
+        names = []
+        for col in collections:
+            name = col if isinstance(col, str) else getattr(col, "name", str(col))
+            try:
+                col_obj = client.get_collection(name=name) if isinstance(col, str) else col
+                if col_obj.count() > 0:
+                    names.append(name)
+            except Exception:
+                names.append(name)
+        return sorted(names)
+
     def search(
-        self,
-        query_embedding: np.ndarray,
-        n_results: int = 5,
-    ) -> dict:
-        """Search the vector database."""
+      self,
+      query_embedding: np.ndarray,
+      n_results: int = 5,
+      where: dict | None = None,
+  ) -> dict:
+      """Search the vector database with optional metadata filters."""
 
-        if query_embedding.ndim == 1:
-            query_embedding = query_embedding.reshape(
-                1,
-                -1
-            )
+      if query_embedding.ndim == 1:
+          query_embedding = query_embedding.reshape(1, -1)
 
-        return self.collection.query(
-            query_embeddings=query_embedding.astype(
-                np.float32
-            ).tolist(),
-            n_results=n_results,
-        )
+      total = self.count()
+      if total <= 0 or n_results <= 0:
+          return {"ids": [[]], "documents": [[]], "metadatas": [[]], "distances": [[]]}
+
+      search_args = {
+          "query_embeddings": query_embedding.astype(
+              np.float32
+          ).tolist(),
+          "n_results": min(n_results, total),
+      }
+
+      if where:
+          search_args["where"] = where
+
+      return self.collection.query(**search_args)
 
 
 def main():

@@ -6,14 +6,36 @@ Default model: llama-3.3-70b-versatile
 
 from __future__ import annotations
 
+import json
 import os
 import time
-from typing import Any
+from typing import Any, Iterator, Protocol
 import httpx
 from dotenv import load_dotenv
 
 # Ensure local .env is loaded
 load_dotenv()
+
+
+class LLMProvider(Protocol):
+    """Common interface for CodeRAG LLM providers."""
+
+    def is_available(self) -> tuple[bool, str]: ...
+
+    def generate_answer(
+        self,
+        question: str,
+        retrieved_chunks: list[dict[str, Any]],
+        temperature: float = 0.1,
+        history: list[dict[str, str]] | None = None,
+    ) -> dict[str, Any]: ...
+
+    def investigate_bug(
+        self,
+        error_report: str,
+        retrieved_chunks: list[dict[str, Any]],
+        temperature: float = 0.1,
+    ) -> dict[str, Any]: ...
 
 
 class LlamaProvider:
@@ -25,24 +47,40 @@ class LlamaProvider:
         base_url: str | None = None,
         model: str | None = None,
         timeout: float = 30.0,
+        max_retries: int = 2,
+        retry_delay: float = 1.0,
     ):
         self.api_key = (
             api_key
-            or os.getenv("LLAMA_API_KEY")
-            or os.getenv("GROQ_API_KEY")
-            or ""
+            if api_key is not None
+            else (
+                os.getenv("LLM_API_KEY")
+                or os.getenv("LLAMA_API_KEY")
+                or os.getenv("GROQ_API_KEY")
+                or ""
+            )
         ).strip()
         self.base_url = (
             base_url
-            or os.getenv("LLAMA_BASE_URL")
-            or "https://api.groq.com/openai/v1"
+            if base_url is not None
+            else (
+                os.getenv("LLM_BASE_URL")
+                or os.getenv("LLAMA_BASE_URL")
+                or "https://api.groq.com/openai/v1"
+            )
         ).rstrip("/")
         self.model = (
             model
-            or os.getenv("LLAMA_MODEL")
-            or "llama-3.3-70b-versatile"
+            if model is not None
+            else (
+                os.getenv("LLM_MODEL")
+                or os.getenv("LLAMA_MODEL")
+                or "llama-3.3-70b-versatile"
+            )
         ).strip()
         self.timeout = timeout
+        self.max_retries = max(0, int(max_retries))
+        self.retry_delay = max(0.0, float(retry_delay))
 
     def is_available(self) -> tuple[bool, str]:
         """Check whether the provider is configured with credentials."""
@@ -50,12 +88,20 @@ class LlamaProvider:
             return False, "LLAMA_API_KEY is not set. Add it to .env or environment variables."
         return True, f"Configured for model '{self.model}' at '{self.base_url}'"
 
-    def _build_context_prompt(self, chunks: list[dict[str, Any]]) -> str:
-        """Format retrieved code chunks with strict provenance boundaries."""
+    def _build_context_prompt(
+        self,
+        chunks: list[dict[str, Any]],
+        max_chunk_chars: int = 2400,
+        max_exact_chunk_chars: int = 6000,
+        max_context_chars: int = 18000,
+    ) -> str:
+        """Format retrieved code chunks with strict provenance and size budgets."""
         if not chunks:
             return "No relevant code snippets were retrieved."
 
         formatted_snippets: list[str] = []
+        total_chars = 0
+
         for idx, chunk in enumerate(chunks, start=1):
             metadata = chunk.get("metadata") or {}
             file_path = metadata.get("file", "unknown_file")
@@ -63,7 +109,17 @@ class LlamaProvider:
             end_line = metadata.get("end_line", "?")
             symbol_name = metadata.get("name", "unknown_symbol")
             symbol_type = metadata.get("type", "code")
-            code_text = chunk.get("code", "").strip()
+            raw_code = str(chunk.get("code", "")).strip()
+
+            char_limit = (
+                max_exact_chunk_chars
+                if chunk.get("match_type") == "exact_symbol"
+                else max_chunk_chars
+            )
+            if len(raw_code) > char_limit:
+                code_text = raw_code[:char_limit] + "\n...[source excerpt truncated]..."
+            else:
+                code_text = raw_code
 
             snippet = (
                 f"--- EVIDENCE SNIPPET #{idx} ---\n"
@@ -71,7 +127,12 @@ class LlamaProvider:
                 f"Symbol: {symbol_name} ({symbol_type})\n"
                 f"```\n{code_text}\n```"
             )
+
+            if formatted_snippets and total_chars + len(snippet) > max_context_chars:
+                break
+
             formatted_snippets.append(snippet)
+            total_chars += len(snippet)
 
         return "\n\n".join(formatted_snippets)
 
@@ -80,6 +141,7 @@ class LlamaProvider:
         question: str,
         retrieved_chunks: list[dict[str, Any]],
         temperature: float = 0.1,
+        history: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         """Generate an evidence-grounded answer to a repository question."""
         available, msg = self.is_available()
@@ -118,7 +180,63 @@ class LlamaProvider:
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             temperature=temperature,
+            history=history,
         )
+
+    def stream_answer(
+        self,
+        question: str,
+        retrieved_chunks: list[dict[str, Any]],
+        temperature: float = 0.1,
+        history: list[dict[str, str]] | None = None,
+    ) -> Iterator[str]:
+        """Stream answer tokens from the OpenAI-compatible endpoint."""
+        available, msg = self.is_available()
+        if not available:
+            raise RuntimeError(msg)
+
+        context_str = self._build_context_prompt(retrieved_chunks)
+        system_prompt = (
+            "You are CodeRAG, an expert AI software engineer analyzing a codebase using Meta Llama.\n"
+            "Answer based STRICTLY on the retrieved code snippets and cite exact file and line numbers."
+        )
+        user_prompt = (
+            f"### RETRIEVED REPOSITORY EVIDENCE:\n{context_str}\n\n"
+            f"### USER QUESTION:\n{question}"
+        )
+        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+        if history:
+            messages.extend(history)
+        messages.append({"role": "user", "content": user_prompt})
+
+        url = f"{self.base_url}/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": 1500,
+            "stream": True,
+        }
+        with httpx.Client(timeout=self.timeout) as client:
+            with client.stream("POST", url, headers=headers, json=payload) as resp:
+                resp.raise_for_status()
+                for line in resp.iter_lines():
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data_str = line[5:].strip()
+                    if data_str == "[DONE]":
+                        break
+                    try:
+                        chunk_data = json.loads(data_str)
+                        delta = chunk_data.get("choices", [{}])[0].get("delta", {}).get("content")
+                        if delta:
+                            yield delta
+                    except json.JSONDecodeError:
+                        continue
 
     def investigate_bug(
         self,
@@ -174,6 +292,7 @@ class LlamaProvider:
         system_prompt: str,
         user_prompt: str,
         temperature: float = 0.1,
+        history: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         """Call the OpenAI-compatible chat completion endpoint via HTTP."""
         url = f"{self.base_url}/chat/completions"
@@ -181,20 +300,30 @@ class LlamaProvider:
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
         }
+        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+        if history:
+            messages.extend(history)
+        messages.append({"role": "user", "content": user_prompt})
+
         payload = {
             "model": self.model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
+            "messages": messages,
             "temperature": temperature,
             "max_tokens": 1500,
         }
 
         started = time.perf_counter()
+        retryable_statuses = {429, 502, 503, 504}
         try:
             with httpx.Client(timeout=self.timeout) as client:
-                response = client.post(url, headers=headers, json=payload)
+                response = None
+                for attempt in range(self.max_retries + 1):
+                    response = client.post(url, headers=headers, json=payload)
+                    if response.status_code not in retryable_statuses or attempt == self.max_retries:
+                        break
+                    if self.retry_delay > 0:
+                        time.sleep(self.retry_delay * (2 ** attempt))
+
                 elapsed_ms = (time.perf_counter() - started) * 1000
 
                 if response.status_code == 401:
@@ -270,3 +399,4 @@ class LlamaProvider:
                 "latency_ms": (time.perf_counter() - started) * 1000,
                 "model": self.model,
             }
+

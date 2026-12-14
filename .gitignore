@@ -24,8 +24,11 @@ env/
 
 # Testing & caches
 .pytest_cache/
+.qodo/
 .coverage
 htmlcov/
 
-# Local data & caches
+# Local data, models, & user config
 data/
+models/
+.coderag/

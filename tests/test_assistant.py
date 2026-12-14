@@ -76,3 +76,4 @@ def test_assistant_bug_investigation():
     assert res["success"]
     assert "InvalidSchema" in res["search_query"] or "get_adapter" in res["search_query"]
     assert "Proposed fix" in res["diagnosis"]
+

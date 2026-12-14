@@ -1,11 +1,17 @@
-"""Live test script to verify Meta Llama API integration on CodeRAG."""
+"""Live test script to verify Cloud LLM API integration on CodeRAG."""
 
 from __future__ import annotations
 
 import os
+import sys
+from pathlib import Path
 from dotenv import load_dotenv
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from llm.cloud_provider import CloudLLMProvider
+from llm.config_manager import ConfigManager
 from qa.assistant import CodeRAGAssistant
-from llm.llama_provider import LlamaProvider
 
 
 def mask_key(key: str) -> str:
@@ -14,27 +20,42 @@ def mask_key(key: str) -> str:
     return f"{key[:4]}...{key[-4:]}"
 
 
-def main():
+def main() -> None:
     load_dotenv()
-    api_key = os.getenv("LLAMA_API_KEY") or os.getenv("GROQ_API_KEY") or ""
-    base_url = os.getenv("LLAMA_BASE_URL", "https://api.groq.com/openai/v1")
-    model = os.getenv("LLAMA_MODEL", "llama-3.3-70b-versatile")
+    cfg_mgr = ConfigManager()
+    saved = cfg_mgr.load()
+
+    if saved and saved.provider_type == "cloud":
+        provider_id = saved.cloud_provider
+        base_url = saved.cloud_base_url
+        model = saved.cloud_model
+        api_key = cfg_mgr.resolve_api_key(saved)
+    else:
+        provider_id = os.getenv("LLM_PROVIDER", "groq")
+        base_url = os.getenv("LLM_BASE_URL") or os.getenv("LLAMA_BASE_URL") or "https://api.groq.com/openai/v1"
+        model = os.getenv("LLM_MODEL") or os.getenv("LLAMA_MODEL") or "llama-3.3-70b-versatile"
+        api_key = cfg_mgr.resolve_api_key(None)
 
     print("=" * 64)
-    print("CodeRAG — Live Meta Llama Inference Verification")
+    print("CodeRAG — Live Cloud LLM Inference Verification")
     print("=" * 64)
+    print(f"Provider     : {provider_id}")
     print(f"API Endpoint : {base_url}")
     print(f"Model ID     : {model}")
     print(f"API Key      : {mask_key(api_key)}")
 
     if not api_key:
-        print("\n[ERROR] No API key detected!")
-        print("Please create or edit C:\\CodeRAG\\.env and add:")
-        print("LLAMA_API_KEY=gsk_your_actual_key_here")
+        print("\n[ERROR] No Cloud API key detected!")
+        print("Run `python main.py setup` (Option 1: Cloud LLM) or add LLM_API_KEY to .env.")
         return
 
-    print("\n[1/2] Connecting to CodeRAG Retriever & Meta Llama Provider...")
-    provider = LlamaProvider(api_key=api_key, base_url=base_url, model=model)
+    print("\n[1/2] Connecting to CodeRAG Retriever & Cloud LLM Provider...")
+    provider = CloudLLMProvider(
+        provider_id=provider_id,
+        api_key=api_key,
+        base_url=base_url,
+        model=model,
+    )
     assistant = CodeRAGAssistant(provider=provider)
 
     test_query = "Where and how does HTTPAdapter initialize urllib3 connection pools?"

@@ -1,0 +1,279 @@
+================================================================================
+CodeRAG — Complete Project Guide & Technical Glossary
+================================================================================
+
+1. PROJECT OVERVIEW
+--------------------------------------------------------------------------------
+CodeRAG is a local-first Repository Intelligence and Bug-Tracing Assistant for
+software codebases (Python, Java, documentation, and configuration files).
+
+It solves a common problem with Large Language Models (LLMs): an LLM does not
+know the private or up-to-date source code inside your repository. CodeRAG
+solves this using Retrieval-Augmented Generation (RAG):
+  1. It clones a GitHub repository.
+  2. It parses source files into meaningful structural pieces (classes, methods,
+     functions, modules, docs, and configs) called "chunks".
+  3. It converts those chunks into numeric vectors ("embeddings") and stores
+     them in a local vector database (ChromaDB).
+  4. When you ask a question or paste an error traceback, CodeRAG searches the
+     codebase using multiple retrieval strategies, ranks the best evidence, and
+     sends only the relevant snippets to an LLM (Meta Llama via Groq/OpenAI-
+     compatible API, or local Gemma 4 on GPU) to produce a grounded, cited answer.
+
+
+2. PROJECT STRUCTURE (FILES & FOLDERS)
+--------------------------------------------------------------------------------
+CodeRAG/
+  main.py                  CLI entry point (interactive mode + subcommands:
+                           index, ask, debug, repos).
+  app.py                   Streamlit Web UI for indexing, multi-turn Q&A chat,
+                           traceback debugging, and inspecting citations.
+  pyproject.toml           Pytest configuration (scopes test discovery to tests/).
+  requirements.txt         Python package dependencies.
+  .env.example             Template for API keys, model names, and DB paths.
+  CodeRAG_Evaluation_Report.md
+                           Project health, completed upgrades, and status report.
+  PROJECT_GUIDE.txt        This complete project guide and glossary.
+  test_live_inference.py   Manual script to verify live Meta Llama API calls.
+
+  ingestion/
+    github.py              Clones/pulls GitHub repositories (git clone / pull),
+                           sanitizes per-repo Chroma collection names, and lists
+                           supported files (.py, .java, .md, .toml, .yaml,
+                           .properties, .xml).
+
+  parsing/
+    python_parser.py       AST parser for Python files. Extracts class skeletons,
+                           methods, functions (with decorators), and module-level
+                           code.
+    java_parser.py         AST + boundary parser for Java files. Handles Java
+                           text blocks, annotations, Javadocs, class/interface/
+                           enum skeletons, constructors, and methods.
+
+  chunking/
+    ast_chunker.py         Coordinates repository parsing, chunks markdown/config
+                           files, normalizes repo-relative paths, and generates
+                           deterministic chunk IDs.
+
+  embeddings/
+    embedder.py            Loads the Transformer embedding model (default:
+                           sentence-transformers/all-MiniLM-L6-v2, configurable
+                           via EMBEDDING_MODEL) and encodes long code chunks
+                           using sliding windows without silent truncation.
+
+  vectordb/
+    store.py               Persistent ChromaDB wrapper. Stores chunks, metadata,
+                           and vectors in batches (batch_size=500) using cosine
+                           distance, and lists indexed collections.
+
+  retrieval/
+    bm25_search.py         Keyword search engine (BM25Okapi) over code and key
+                           metadata (file, class_name, name) with identifier
+                           splitting (camelCase / snake_case).
+    reranker.py            Cross-encoder reranker (default:
+                           cross-encoder/ms-marco-MiniLM-L-6-v2, configurable via
+                           RERANKER_MODEL).
+    retriever.py           Hybrid retrieval orchestrator combining semantic vector
+                           search, BM25, RRF fusion, exact symbol lookup, related
+                           class-member lookup, stack-frame location lookup, and
+                           optional cross-encoder reranking.
+
+  llm/
+    llama_provider.py      OpenAI-compatible client (Groq / Fireworks / Meta API)
+                           implementing the LLMProvider protocol, context size
+                           budgeting, 429/5xx retries, and streaming output.
+
+  qa/
+    assistant.py           Orchestrates retrieval + LLM answering, sliding-window
+                           conversation history, stack-trace localization, and
+                           deterministic citation verification.
+    qa_engine.py           Standalone local Gemma 4 (4-bit GPU) QA engine with
+                           local file-system citation cross-checking.
+
+  eval/
+    golden_dataset.json    24 labeled evaluation cases (12 for psf/requests and
+                           12 for spring-petclinic) covering Q&A and bug traces.
+    benchmark.py           Automated evaluation runner computing Recall@K, MRR,
+                           Exact Symbol Hit Rate, and Citation Validity.
+
+  tests/                   48 automated unit tests covering parsing, chunking,
+                           embeddings, retrieval, LLM provider, QA, and eval.
+
+
+3. HOW TO RUN CODERAG
+--------------------------------------------------------------------------------
+A. Environment Setup:
+   1. Copy .env.example to .env and set LLAMA_API_KEY (e.g., Groq API key).
+   2. Activate or use the virtual environment (.venv\Scripts\python.exe).
+
+B. CLI Commands (main.py):
+   - Interactive mode:
+       .\.venv\Scripts\python.exe main.py
+   - Index a GitHub repository (creates collection <owner>__<repo>):
+       .\.venv\Scripts\python.exe main.py index https://github.com/psf/requests --refresh
+   - List indexed collections:
+       .\.venv\Scripts\python.exe main.py repos
+   - Ask a single question:
+       .\.venv\Scripts\python.exe main.py ask "How does Session mount adapters?" --collection psf__requests
+   - Debug a traceback (string or file path):
+       .\.venv\Scripts\python.exe main.py debug --traceback "File \"src/requests/sessions.py\", line 740..." --collection psf__requests
+
+C. Streamlit Web UI (app.py):
+   .\.venv\Scripts\streamlit.exe run app.py
+
+D. Run Unit Tests:
+   .\.venv\Scripts\python.exe -m pytest -v
+
+E. Run Evaluation Benchmark:
+   - Retrieval-only (no LLM API calls):
+       .\.venv\Scripts\python.exe -m eval.benchmark --repo requests --collection code_chunks
+   - Full QA + Citation Validity (calls LLM):
+       .\.venv\Scripts\python.exe -m eval.benchmark --repo requests --collection code_chunks --with-llm --output eval/results.json
+
+
+4. EXPLANATION OF ALL TECHNICAL TERMS (GLOSSARY)
+--------------------------------------------------------------------------------
+
+- RAG (Retrieval-Augmented Generation):
+  An AI pattern where relevant documents or code snippets are first retrieved
+  from a database and given to an LLM as context, so the LLM answers from real
+  evidence rather than guessing from memory.
+
+- Ingestion:
+  The first stage of the pipeline (ingestion/github.py) that clones a GitHub
+  repository locally, optionally pulls updates (git pull --ff-only), and
+  discovers supported source, documentation, and configuration files.
+
+- AST (Abstract Syntax Tree):
+  A tree representation of source code structure produced by a language parser
+  (Python's built-in `ast` module or `javalang` for Java). Using an AST lets
+  CodeRAG split code along real boundaries (classes, methods, functions) instead
+  of arbitrary line counts.
+
+- Chunk / AST Chunking:
+  A single indexed unit of code or text (e.g., one method, one function, one
+  class skeleton, one module-level block, or one config/doc section) along with
+  metadata such as file path, language, symbol name, class name, start_line, and
+  end_line.
+
+- Deterministic Chunk ID:
+  A 16-character SHA-256 hash generated from the repository-relative POSIX file
+  path, chunk type, symbol name, class name, line range, and index. Because it
+  uses relative paths instead of machine-specific folders (like C:\...), the same
+  repository produces identical IDs on any computer.
+
+- Class Skeleton:
+  A compact summary of a class/interface/enum chunk that keeps the class header,
+  decorators/annotations, docstring, fields/attributes, and method signatures,
+  while omitting the full method bodies (since each method already has its own
+  chunk). This avoids storing duplicate code and improves search precision.
+
+- Decorator / Annotation / Javadoc:
+  Metadata attached above a class or function/method (e.g., Python `@property`
+  or `@app.route`, Java `@GetMapping` or `/** ... */`). Including them in
+  start_line..end_line preserves crucial routing and API context.
+
+- Module-Level Chunk:
+  Top-level Python code outside any class or function (imports, constants,
+  configuration dictionaries, or script entry points).
+
+- Embedding (Dense Vector):
+  A fixed-length list of floating-point numbers (e.g., 384 numbers for
+  all-MiniLM-L6-v2) produced by a neural network that captures the semantic
+  meaning of a code snippet so similar concepts have nearby vectors.
+
+- Sliding-Window Encoding & Mean Pooling:
+  Many embedding models only accept 256 or 512 tokens at once. Instead of
+  cutting off ("truncating") long functions, TransformerSentenceEncoder splits
+  long token sequences into overlapping 256-token windows, embeds each window,
+  and combines them using coverage-weighted mean pooling into one vector.
+
+- Vector Database (ChromaDB):
+  A specialized database (vectordb/store.py) that stores embeddings alongside
+  raw text and metadata, enabling fast similarity search.
+
+- HNSW & Cosine Distance:
+  HNSW (Hierarchical Navigable Small World) is the graph index ChromaDB uses for
+  fast approximate nearest-neighbor vector search. Cosine distance measures the
+  angle between normalized embedding vectors (0 = identical direction, 2 =
+  opposite).
+
+- Batched Upsert:
+  Inserting or updating records in ChromaDB in safe groups (e.g., 500 chunks at
+  a time) so large repositories do not exceed SQLite parameter/batch limits.
+
+- BM25 (Best Matching 25):
+  A classic keyword-based search algorithm (retrieval/bm25_search.py) that
+  scores exact term matches and rare identifiers (like `HTTPDigestAuth` or
+  `adapters.py`) higher than common words. CodeRAG tokenizes camelCase and
+  snake_case identifiers into sub-words so partial matches work too.
+
+- Hybrid Search & RRF (Reciprocal Rank Fusion):
+  Combining semantic vector search (good for concepts) with BM25 keyword search
+  (good for exact identifiers). RRF merges two ranked lists using the formula
+  score = 1 / (60 + rank), rewarding chunks that rank well in both systems.
+
+- Exact Symbol Lookup & Related Class Members:
+  When a query names a code symbol (e.g., `HTTPDigestAuth`, `handle_401`, or
+  `Session`), CodeRetriever queries Chroma metadata directly (`where={"name":
+  symbol}`) and also fetches methods belonging to that class (`class_name`),
+  pinning exact matches first and interleaving related methods with semantic
+  results.
+
+- Cross-Encoder Reranker:
+  A second-stage neural model (retrieval/reranker.py) that reads the user
+  question and each candidate code snippet together to produce a more accurate
+  relevance score (`rerank_score`).
+
+- Stack-Frame Localization:
+  Extracting exact `(file, line_number)` pairs from Python or Java tracebacks
+  and fetching the narrowest AST chunk whose `start_line <= line <= end_line`,
+  pinpointing the exact failing method before general search.
+
+- LLMProvider Protocol:
+  A common Python interface (llm/llama_provider.py) defining `is_available`,
+  `generate_answer`, and `investigate_bug` so different LLM backends can be
+  swapped cleanly.
+
+- Context Budgeting & Truncation:
+  Limiting individual chunk lengths and total prompt character count before
+  calling the LLM API so large files do not cause token-limit or payload errors.
+
+- Exponential Backoff Retry:
+  Automatically retrying failed HTTP requests (e.g., rate limit 429 or server
+  502/503/504) with increasing wait times between attempts.
+
+- Streaming Output:
+  Receiving and displaying the LLM's answer token-by-token as it is generated
+  rather than waiting for the entire response to finish.
+
+- Sliding-Window Conversation History:
+  Keeping the most recent N question/answer turns in memory so follow-up
+  questions work without overflowing the LLM's context window.
+
+- Citation Verification:
+  Checking file paths and line numbers mentioned in the LLM's answer against the
+  actual `retrieved_chunks` metadata to flag verified vs. unverified citations
+  and prevent hallucinated file references.
+
+- 4-bit NF4 Quantization (BitsAndBytes):
+  Compressing local LLM weights (used in qa/qa_engine.py for Gemma 4) from
+  16-bit floats to 4-bit NormalFloat so the model fits into limited GPU VRAM.
+
+- Recall@K:
+  An evaluation metric measuring what fraction of expected target files appear
+  within the top K retrieved results (1.0 = all expected files found).
+
+- MRR (Mean Reciprocal Rank):
+  An evaluation metric equal to 1 / rank of the first relevant result (1.0 if
+  the top result is relevant, 0.5 if second, 0.0 if none found).
+
+- Symbol Hit Rate:
+  The fraction of evaluation queries where at least one expected class/function
+  symbol appears in the retrieved chunks' metadata.
+
+- Citation Validity:
+  The fraction of file/line citations emitted by the LLM that match the actual
+  retrieved evidence chunks.
+================================================================================
+

@@ -6,12 +6,29 @@ from typing import Any
 
 from parsing.python_parser import parse_python_file
 from parsing.java_parser import parse_java_file
+from parsing.js_ts_parser import parse_js_ts_file
 
 
 SUPPORTED_EXTENSIONS = {
     ".py": "python",
     ".java": "java",
+    ".ts": "typescript",
+    ".tsx": "typescript",
+    ".js": "javascript",
+    ".jsx": "javascript",
+    ".mjs": "javascript",
+    ".cjs": "javascript",
+    ".md": "markdown",
+    ".toml": "toml",
+    ".yaml": "yaml",
+    ".yml": "yaml",
+    ".properties": "properties",
+    ".xml": "xml",
 }
+
+MAX_TEXT_FILE_BYTES = 200_000
+TEXT_CHUNK_LINES = 80
+TEXT_CHUNK_OVERLAP = 10
 
 IGNORED_DIRS = {
     ".git",
@@ -73,6 +90,43 @@ def _relative_file(path: Path, repo_root: str | Path | None) -> str:
     return path.name
 
 
+def _parse_text_file(path: Path, language: str) -> list[dict]:
+    """Chunk documentation or configuration files into line-bounded segments."""
+    if path.stat().st_size > MAX_TEXT_FILE_BYTES:
+        return []
+
+    source = path.read_text(encoding="utf-8", errors="replace")
+    lines = source.splitlines()
+    if not lines:
+        return []
+
+    chunk_type = "doc" if language == "markdown" else "config"
+    chunks: list[dict] = []
+    step = max(1, TEXT_CHUNK_LINES - TEXT_CHUNK_OVERLAP)
+
+    for start_idx in range(0, len(lines), step):
+        end_idx = min(start_idx + TEXT_CHUNK_LINES, len(lines))
+        segment = "\n".join(lines[start_idx:end_idx]).strip()
+        if segment:
+            part_suffix = "" if start_idx == 0 and end_idx == len(lines) else f"#L{start_idx + 1}-{end_idx}"
+            chunks.append(
+                {
+                    "type": chunk_type,
+                    "name": f"{path.name}{part_suffix}",
+                    "class_name": None,
+                    "start_line": start_idx + 1,
+                    "end_line": end_idx,
+                    "code": segment,
+                    "file": str(path),
+                    "language": language,
+                }
+            )
+        if end_idx >= len(lines):
+            break
+
+    return chunks
+
+
 def chunk_file(
     file_path: str,
     *,
@@ -94,6 +148,10 @@ def chunk_file(
         chunks = parse_python_file(str(path))
     elif extension == ".java":
         chunks = parse_java_file(str(path))
+    elif extension in {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}:
+        chunks = parse_js_ts_file(str(path))
+    elif extension in SUPPORTED_EXTENSIONS:
+        chunks = _parse_text_file(path, SUPPORTED_EXTENSIONS[extension])
     else:
         return []
 

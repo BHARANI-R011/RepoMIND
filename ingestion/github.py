@@ -1,20 +1,12 @@
 import os
-import shutil
+import re
 import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 
+from chunking.ast_chunker import IGNORED_DIRS, SUPPORTED_EXTENSIONS
 
-IGNORED_DIRS = {
-    ".git",
-    "node_modules",
-    "venv",
-    ".venv",
-    "__pycache__",
-    "build",
-    "dist",
-    "target",
-}
+SUPPORTED_SOURCE_EXTENSIONS = SUPPORTED_EXTENSIONS
 
 
 def get_repo_name(repo_url: str) -> str:
@@ -31,9 +23,22 @@ def get_repo_name(repo_url: str) -> str:
     return name
 
 
-def clone_repository(repo_url: str, output_dir: str = "data") -> str:
+def collection_name_for_repo(owner: str, repo: str) -> str:
+    """Build a valid ChromaDB collection name (3-63 chars) for owner/repo."""
+    raw = f"{owner}__{repo}"
+    sanitized = re.sub(r"[^a-zA-Z0-9_-]", "_", raw).strip("_-")
+    if len(sanitized) < 3:
+        sanitized = f"repo_{sanitized}"
+    return sanitized[:63].rstrip("_-") or "code_chunks"
+
+
+def clone_repository(
+    repo_url: str,
+    output_dir: str = "data",
+    refresh: bool = False,
+) -> str:
     """
-    Clone a GitHub repository into the data directory.
+    Clone a GitHub repository into the data directory, optionally pulling updates.
 
     Returns:
         Path to the cloned repository.
@@ -47,6 +52,17 @@ def clone_repository(repo_url: str, output_dir: str = "data") -> str:
 
     if repo_path.exists():
         print(f"[INFO] Repository already exists: {repo_path}")
+        if refresh:
+            print(f"[INFO] Pulling latest changes in {repo_path}...")
+            result = subprocess.run(
+                ["git", "-C", str(repo_path), "pull", "--ff-only"],
+                capture_output=True,
+                text=True,
+            )
+            if result.returncode == 0:
+                print("[SUCCESS] Repository updated.")
+            else:
+                print(f"[WARNING] Git pull skipped: {result.stderr.strip()}")
         return str(repo_path)
 
     print(f"[INFO] Cloning repository: {repo_url}")
@@ -65,7 +81,7 @@ def clone_repository(repo_url: str, output_dir: str = "data") -> str:
 
 
 def list_code_files(repo_path: str) -> list[str]:
-    """Find Python and Java files while ignoring unnecessary directories."""
+    """Find supported source, config, and documentation files."""
     repo = Path(repo_path)
 
     if not repo.exists():
@@ -80,7 +96,7 @@ def list_code_files(repo_path: str) -> list[str]:
         if any(part in IGNORED_DIRS for part in path.parts):
             continue
 
-        if path.suffix.lower() in {".py", ".java"}:
+        if path.suffix.lower() in SUPPORTED_SOURCE_EXTENSIONS:
             code_files.append(str(path))
 
     return sorted(code_files)
