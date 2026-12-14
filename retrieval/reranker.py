@@ -39,7 +39,7 @@ class CodeReranker:
 
         self.batch_size = batch_size
 
-        print("[INFO] Initializing CodeRAG Reranker...")
+        print("[INFO] Initializing RepoMIND Reranker...")
         print(f"[INFO] Reranker model: {resolved_model}")
         print(f"[INFO] Reranker device: {self.device}")
 

@@ -1,4 +1,4 @@
-"""Meta Llama LLM Provider for CodeRAG.
+"""Meta Llama LLM Provider for RepoMIND.
 
 Supports hosted OpenAI-compatible inference endpoints (Groq, Fireworks AI, Meta Model API).
 Default model: llama-3.3-70b-versatile
@@ -18,7 +18,7 @@ load_dotenv()
 
 
 class LLMProvider(Protocol):
-    """Common interface for CodeRAG LLM providers."""
+    """Common interface for RepoMIND LLM providers."""
 
     def is_available(self) -> tuple[bool, str]: ...
 
@@ -157,7 +157,7 @@ class LlamaProvider:
         context_str = self._build_context_prompt(retrieved_chunks)
 
         system_prompt = (
-            "You are CodeRAG, an expert AI software engineer analyzing a codebase using Meta Llama.\n"
+            "You are RepoMIND, an expert AI software engineer analyzing a codebase using Meta Llama.\n"
             "Your task is to answer the user's question accurately based STRICTLY on the retrieved code snippets.\n\n"
             "STRICT RULES:\n"
             "1. Ground all explanations in the supplied evidence snippets.\n"
@@ -197,7 +197,7 @@ class LlamaProvider:
 
         context_str = self._build_context_prompt(retrieved_chunks)
         system_prompt = (
-            "You are CodeRAG, an expert AI software engineer analyzing a codebase using Meta Llama.\n"
+            "You are RepoMIND, an expert AI software engineer analyzing a codebase using Meta Llama.\n"
             "Answer based STRICTLY on the retrieved code snippets and cite exact file and line numbers."
         )
         user_prompt = (
@@ -258,7 +258,7 @@ class LlamaProvider:
         context_str = self._build_context_prompt(retrieved_chunks)
 
         system_prompt = (
-            "You are CodeRAG's Bug Investigation Engine powered by Meta Llama.\n"
+            "You are RepoMIND's Bug Investigation Engine powered by Meta Llama.\n"
             "Your task is to analyze a bug report or traceback against retrieved source code snippets.\n\n"
             "STRICT REQUIREMENTS:\n"
             "1. Analyze the error against the retrieved code evidence.\n"

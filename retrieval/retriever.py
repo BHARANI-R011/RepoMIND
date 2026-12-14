@@ -52,7 +52,7 @@ class CodeRetriever:
         reranker_batch_size: int = 2,
         embedder: CodeEmbedder | None = None,
     ):
-        print("[INFO] Initializing CodeRAG Retriever...")
+        print("[INFO] Initializing RepoMIND Retriever...")
 
         # 1. Initialize semantic embedding model (reuse if supplied).
         self.embedder = embedder or CodeEmbedder()
@@ -910,7 +910,7 @@ class CodeRetriever:
 
 def main() -> None:
 
-    print("CodeRAG Advanced Retrieval")
+    print("RepoMIND Advanced Retrieval")
     print("=" * 70)
 
     try:

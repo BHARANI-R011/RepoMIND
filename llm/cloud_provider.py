@@ -124,7 +124,7 @@ def validate_cloud_credentials(
 
 
 class CloudLLMProvider(LlamaProvider):
-    """Cloud LLM provider reusing CodeRAG's OpenAI-compatible LlamaProvider."""
+    """Cloud LLM provider reusing RepoMIND's OpenAI-compatible LlamaProvider."""
 
     def __init__(
         self,

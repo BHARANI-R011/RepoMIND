@@ -1,4 +1,4 @@
-"""Interactive, user-friendly Streamlit Web UI for RepoMind."""
+"""Interactive, user-friendly Streamlit Web UI for RepoMIND."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from vectordb.store import ChromaStore
 
 
 st.set_page_config(
-    page_title="RepoMind — Repository Intelligence",
+    page_title="RepoMIND — Repository Intelligence",
     page_icon="🧠",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -36,7 +36,7 @@ st.markdown(
     """
     <style>
     .block-container { padding-top: 1.4rem; padding-bottom: 2.2rem; }
-    .coderag-badge {
+    .repomind-badge {
         display: inline-block;
         padding: 0.15rem 0.55rem;
         border-radius: 999px;
@@ -54,7 +54,7 @@ st.markdown(
 )
 
 
-@st.cache_resource(show_spinner="Loading RepoMind embedding model...")
+@st.cache_resource(show_spinner="Loading RepoMIND embedding model...")
 def get_embedder() -> CodeEmbedder:
     return CodeEmbedder()
 
@@ -66,7 +66,7 @@ def get_hardware_recommendations():
     return profile, recs
 
 
-@st.cache_resource(show_spinner="Loading RepoMind retrieval & LLM engine...")
+@st.cache_resource(show_spinner="Loading RepoMIND retrieval & LLM engine...")
 def get_assistant(collection_name: str, provider_key: str) -> CodeRAGAssistant:
     _, provider = LLMManager().ensure_configured(interactive=False)
     return CodeRAGAssistant(
@@ -134,13 +134,13 @@ def _severity_badge(severity: str) -> str:
         "warning": "badge-warning",
         "info": "badge-info",
     }.get(severity, "badge-info")
-    return f'<span class="coderag-badge {cls}">{severity.upper()}</span>'
+    return f'<span class="repomind-badge {cls}">{severity.upper()}</span>'
 
 
 def _export_chat_markdown(messages: list[dict]) -> str:
-    lines = ["# RepoMind Conversation Export\n"]
+    lines = ["# RepoMIND Conversation Export\n"]
     for msg in messages:
-        role = "User" if msg.get("role") == "user" else "RepoMind Assistant"
+        role = "User" if msg.get("role") == "user" else "RepoMIND Assistant"
         lines.append(f"## {role}\n\n{msg.get('content', '')}\n")
         if msg.get("meta"):
             lines.append(f"*{msg['meta']}*\n")
@@ -151,7 +151,7 @@ def _export_chat_markdown(messages: list[dict]) -> str:
 # Sidebar: Repository Management & Cloud/Local LLM Switcher
 # ==============================================================================
 with st.sidebar:
-    st.title("🧠 RepoMind")
+    st.title("🧠 RepoMIND")
     st.caption("Interactive Repository Intelligence & Bug Detector")
     st.divider()
 
@@ -373,7 +373,7 @@ with st.sidebar:
 # Main Content Area
 # ==============================================================================
 if not collections:
-    st.title("Welcome to RepoMind")
+    st.title("Welcome to RepoMIND")
     st.info("Index any public GitHub repository from the sidebar to start asking questions, browsing symbols, or auto-detecting bugs.")
     st.stop()
 
@@ -595,7 +595,7 @@ with tab_auto:
                                 st.code(issue.snippet)
                         with btn_col:
                             if st.button("🤖 Diagnose & Fix", key=f"diag_{selected_collection}_{idx}", use_container_width=True):
-                                with st.spinner("Diagnosing issue with RepoMind AI..."):
+                                with st.spinner("Diagnosing issue with RepoMIND AI..."):
                                     diag = assistant.investigate_bug(issue.to_error_report(), n_results=max(top_k, 6))
                                 st.session_state[f"auto_diag_{selected_collection}"] = diag
 

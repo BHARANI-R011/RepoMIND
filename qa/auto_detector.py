@@ -1,4 +1,4 @@
-"""Automated static bug, error, and project-check detector for CodeRAG repositories."""
+"""Automated static bug, error, and project-check detector for RepoMIND repositories."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class DetectedIssue:
         return asdict(self)
 
     def to_error_report(self) -> str:
-        """Format issue as a structured report for CodeRAGAssistant.investigate_bug."""
+        """Format issue as a structured report for RepoMINDAssistant.investigate_bug."""
         loc = f"{self.file}:{self.line}" if self.line > 0 else self.file
         parts = [
             f"[{self.severity.upper()}] {self.title} ({self.category})",

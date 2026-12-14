@@ -1,6 +1,6 @@
-# RepoMind — Repository Intelligence & Bug-Tracing Assistant
+# RepoMIND — Repository Intelligence & Bug-Tracing Assistant
 
-RepoMind is a local-first RAG assistant for **Python**, **Java**, and **TypeScript/JavaScript** codebases. It indexes GitHub repositories into ChromaDB using AST/structural chunking, retrieves evidence via hybrid semantic + BM25 + RRF + exact symbol + cross-encoder reranking, and answers questions or auto-detects/diagnoses bugs using either **Cloud LLMs** or **Local LLMs**.
+RepoMIND is a local-first RAG assistant for **Python**, **Java**, and **TypeScript/JavaScript** codebases. It indexes GitHub repositories into ChromaDB using AST/structural chunking, retrieves evidence via hybrid semantic + BM25 + RRF + exact symbol + cross-encoder reranking, and answers questions or auto-detects/diagnoses bugs using either **Cloud LLMs** or **Local LLMs**.
 
 > 📖 For full step-by-step instructions, see [docs/USAGE_GUIDE.md](docs/USAGE_GUIDE.md).
 
@@ -32,11 +32,11 @@ pip install -r requirements.txt
 ```powershell
 .\.venv\Scripts\python.exe main.py
 ```
-On first launch, RepoMind will ask whether you want to use:
+On first launch, RepoMIND will ask whether you want to use:
 - `[1] Cloud LLM — Use an API key`
 - `[2] Local LLM — Download and run a model on your computer`
 
-Your non-secret settings are saved in `.coderag/config.json` (gitignored), and downloaded local models are stored in `models/` (gitignored).
+Your non-secret settings are saved in `.repomind/config.json` (gitignored), and downloaded local models are stored in `models/` (gitignored).
 
 ### 3. CLI Subcommands
 ```powershell

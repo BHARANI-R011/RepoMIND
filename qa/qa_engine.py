@@ -7,7 +7,7 @@ from qa.assistant import CodeRAGAssistant
 
 
 class CodeRAG:
-    """Legacy entry point kept for compatibility; delegates to CodeRAGAssistant."""
+    """Legacy entry point kept for compatibility; delegates to RepoMINDAssistant."""
 
     def __init__(
         self,

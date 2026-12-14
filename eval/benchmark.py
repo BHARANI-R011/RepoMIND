@@ -1,4 +1,4 @@
-"""Automated retrieval and QA benchmark for CodeRAG."""
+"""Automated retrieval and QA benchmark for RepoMIND."""
 
 from __future__ import annotations
 
@@ -167,7 +167,7 @@ def evaluate_qa(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run CodeRAG golden evaluation benchmark.")
+    parser = argparse.ArgumentParser(description="Run RepoMIND golden evaluation benchmark.")
     parser.add_argument("--dataset", default=str(DEFAULT_DATASET_PATH), help="Path to golden JSON dataset.")
     parser.add_argument("--repo", default=None, help="Filter cases by repo ('requests' or 'spring-petclinic').")
     parser.add_argument("--collection", default="code_chunks", help="Chroma collection name.")
@@ -193,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         retriever = CodeRetriever(chroma_path=args.chroma_path, collection_name=args.collection)
         summary = evaluate_retrieval(retriever, cases, k=args.top_k)
 
-    print(f"\n=== CodeRAG Evaluation ({summary['total_cases']} cases, top-{summary['k']}) ===")
+    print(f"\n=== RepoMIND Evaluation ({summary['total_cases']} cases, top-{summary['k']}) ===")
     print(f"Recall@{summary['k']}:     {summary['recall_at_k']:.3f}")
     print(f"MRR:          {summary['mrr']:.3f}")
     print(f"Symbol Hit:   {summary['symbol_hit_rate']:.3f}")

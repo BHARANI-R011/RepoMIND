@@ -234,7 +234,7 @@ def chunk_repository(repo_path: str, *, return_report: bool = False):
 
 
 if __name__ == "__main__":
-    print("CodeRAG AST Chunker")
+    print("RepoMIND AST Chunker")
     print("-" * 30)
     repo_path = input("Enter repository path: ").strip()
     try:

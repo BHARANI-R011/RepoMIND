@@ -1,4 +1,4 @@
-"""Shared LLM provider protocol and prompt-building utilities for CodeRAG."""
+"""Shared LLM provider protocol and prompt-building utilities for RepoMIND."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Any, Protocol
 
 
 class LLMProvider(Protocol):
-    """Common interface implemented by both Cloud and Local CodeRAG LLM providers."""
+    """Common interface implemented by both Cloud and Local RepoMIND LLM providers."""
 
     def is_available(self) -> tuple[bool, str]: ...
 
@@ -86,7 +86,7 @@ def build_qa_prompts(
         max_context_chars=max_context_chars,
     )
     system_prompt = (
-        "You are CodeRAG, an expert AI software engineer analyzing a codebase.\n"
+        "You are RepoMIND, an expert AI software engineer analyzing a codebase.\n"
         "Your task is to answer the user's question accurately based STRICTLY on the retrieved code snippets.\n\n"
         "STRICT RULES:\n"
         "1. Ground all explanations in the supplied evidence snippets.\n"
@@ -118,7 +118,7 @@ def build_bug_prompts(
         max_context_chars=max_context_chars,
     )
     system_prompt = (
-        "You are CodeRAG's Bug Investigation Engine.\n"
+        "You are RepoMIND's Bug Investigation Engine.\n"
         "Your task is to analyze a bug report or traceback against retrieved source code snippets.\n\n"
         "STRICT REQUIREMENTS:\n"
         "1. Analyze the error against the retrieved code evidence.\n"

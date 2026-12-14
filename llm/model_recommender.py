@@ -19,7 +19,7 @@ class ModelSpec:
     is_gemma4_multimodal: bool = False
 
 
-# Curated Hugging Face models compatible with CodeRAG's transformers backend.
+# Curated Hugging Face models compatible with RepoMIND's transformers backend.
 MODEL_CATALOG: list[ModelSpec] = [
     ModelSpec(
         model_name="Qwen/Qwen2.5-Coder-0.5B-Instruct",

@@ -1,4 +1,4 @@
-"""Configuration and secure credential reference management for CodeRAG."""
+"""Configuration and secure credential reference management for RepoMIND."""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from typing import Any
 from dotenv import dotenv_values, set_key
 
 
-DEFAULT_CONFIG_PATH = Path(".coderag") / "config.json"
+DEFAULT_CONFIG_PATH = Path(".repomind") / "config.json"
+LEGACY_CONFIG_PATH = Path(".coderag") / "config.json"
 DEFAULT_ENV_PATH = Path(".env")
 
 
@@ -42,7 +43,7 @@ class LLMConfig:
 
 
 class ConfigManager:
-    """Manages .coderag/config.json and secure credential storage."""
+    """Manages .repomind/config.json and secure credential storage."""
 
     def __init__(
         self,
@@ -56,10 +57,13 @@ class ConfigManager:
         return self.config_path.is_file()
 
     def load(self) -> LLMConfig | None:
-        if not self.config_path.is_file():
+        target_path = self.config_path
+        if not target_path.is_file() and target_path == DEFAULT_CONFIG_PATH and LEGACY_CONFIG_PATH.is_file():
+            target_path = LEGACY_CONFIG_PATH
+        if not target_path.is_file():
             return None
         try:
-            raw = json.loads(self.config_path.read_text(encoding="utf-8"))
+            raw = json.loads(target_path.read_text(encoding="utf-8"))
             if not isinstance(raw, dict) or raw.get("provider_type") not in {"cloud", "local"}:
                 return None
             return LLMConfig.from_dict(raw)
@@ -84,7 +88,7 @@ class ConfigManager:
         try:
             import keyring
 
-            service_name = "coderag"
+            service_name = "repomind"
             account_name = f"cloud_{provider_id}"
             keyring.set_password(service_name, account_name, clean_key)
             os.environ["LLM_API_KEY"] = clean_key

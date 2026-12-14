@@ -16,7 +16,7 @@ class TransformerSentenceEncoder:
 
     Long inputs are tokenized without truncation and split into overlapping
     windows. Each input still returns one vector, preserving compatibility with
-    CodeRAG's one-vector-per-Chroma-document schema.
+    RepoMIND's one-vector-per-Chroma-document schema.
     """
 
     def __init__(
@@ -237,7 +237,7 @@ class TransformerSentenceEncoder:
 
 
 class CodeEmbedder:
-    """Create semantic embeddings for CodeRAG code chunks."""
+    """Create semantic embeddings for RepoMIND code chunks."""
 
     def __init__(self, model_name: str | None = None):
         resolved_model = (
@@ -286,7 +286,7 @@ class CodeEmbedder:
 if __name__ == "__main__":
     from chunking.ast_chunker import chunk_repository
 
-    print("CodeRAG Embedding Engine")
+    print("RepoMIND Embedding Engine")
     print("=" * 40)
     repo_path = input("Enter repository path: ").strip()
 

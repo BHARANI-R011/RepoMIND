@@ -1,4 +1,4 @@
-"""RepoMind CLI: ingest GitHub repositories, ask questions, and diagnose bugs."""
+"""RepoMIND CLI: ingest GitHub repositories, ask questions, and diagnose bugs."""
 
 from __future__ import annotations
 
@@ -176,7 +176,7 @@ def start_interactive_session(
     collection_name: str = COLLECTION_NAME,
     embedder: CodeEmbedder | None = None,
 ) -> None:
-    """Run interactive CodeRAG session with Cloud or Local LLM."""
+    """Run interactive RepoMIND session with Cloud or Local LLM."""
     from llm.llm_manager import LLMManager
     from qa.assistant import CodeRAGAssistant
 
@@ -185,7 +185,7 @@ def start_interactive_session(
     _, msg = provider.is_available()
 
     print("\n" + "=" * 68)
-    print(f"RepoMind AI Assistant — Collection: {collection_name}")
+    print(f"RepoMIND AI Assistant — Collection: {collection_name}")
     print(f"LLM Mode: {config.provider_type.upper()} | {msg}")
     print("=" * 68)
 
@@ -258,7 +258,7 @@ def start_interactive_session(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="repomind",
-        description="RepoMind — Repository Intelligence & Bug-Tracing Assistant",
+        description="RepoMIND — Repository Intelligence & Bug-Tracing Assistant",
     )
     sub = parser.add_subparsers(dest="command")
 
@@ -363,7 +363,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Interactive fallback when invoked without subcommands
     print("=" * 68)
-    print("RepoMind — Repository Intelligence & Bug-Tracing Assistant")
+    print("RepoMIND — Repository Intelligence & Bug-Tracing Assistant")
     print("=" * 68)
     print("Supported files: .py, .java, .ts, .tsx, .js, .jsx, .md, .toml, .yaml, .properties, .xml\n")
 

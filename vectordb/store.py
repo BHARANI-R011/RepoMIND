@@ -12,7 +12,7 @@ COLLECTION_NAME = "code_chunks"
 
 
 class ChromaStore:
-    """Persistent Chroma vector store for CodeRAG."""
+    """Persistent Chroma vector store for RepoMIND."""
 
     def __init__(
         self,
@@ -239,7 +239,7 @@ class ChromaStore:
 
 
 def main():
-    print("CodeRAG Chroma Vector Store")
+    print("RepoMIND Chroma Vector Store")
     print("=" * 40)
 
     repo_path = input(

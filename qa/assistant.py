@@ -1,4 +1,4 @@
-"""CodeRAG Assistant orchestrating retrieval and Meta Llama code reasoning."""
+"""RepoMIND Assistant orchestrating retrieval and LLM code reasoning."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from retrieval.retriever import CodeRetriever
 from llm.llama_provider import LlamaProvider, LLMProvider
 
 
-class CodeRAGAssistant:
-    """Orchestrates hybrid code retrieval and Meta Llama evidence-based answering."""
+class RepoMINDAssistant:
+    """Orchestrates hybrid code retrieval and evidence-based LLM answering."""
 
     def __init__(
         self,
@@ -289,3 +289,6 @@ class CodeRAGAssistant:
 
         # Fallback to the first 150 characters if no specific symbols matched
         return error_text[:150]
+
+
+CodeRAGAssistant = RepoMINDAssistant

@@ -37,7 +37,7 @@ def main() -> None:
         api_key = cfg_mgr.resolve_api_key(None)
 
     print("=" * 64)
-    print("CodeRAG — Live Cloud LLM Inference Verification")
+    print("RepoMIND — Live Cloud LLM Inference Verification")
     print("=" * 64)
     print(f"Provider     : {provider_id}")
     print(f"API Endpoint : {base_url}")
@@ -49,7 +49,7 @@ def main() -> None:
         print("Run `python main.py setup` (Option 1: Cloud LLM) or add LLM_API_KEY to .env.")
         return
 
-    print("\n[1/2] Connecting to CodeRAG Retriever & Cloud LLM Provider...")
+    print("\n[1/2] Connecting to RepoMIND Retriever & Cloud LLM Provider...")
     provider = CloudLLMProvider(
         provider_id=provider_id,
         api_key=api_key,

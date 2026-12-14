@@ -291,7 +291,7 @@ class LLMManager:
     ) -> LLMConfig:
         """Interactive first-launch or reconfiguration wizard."""
         print_fn("\n" + "=" * 68)
-        print_fn("Welcome to CodeRAG!")
+        print_fn("Welcome to RepoMIND!")
         print_fn("=" * 68)
         print_fn("Choose how you want to run your AI assistant:\n")
         print_fn("[1] Cloud LLM — Use an API key")
@@ -359,6 +359,6 @@ class LLMManager:
             return cfg, self.build_provider(cfg)
 
         raise RuntimeError(
-            "CodeRAG LLM is not configured. Run 'python main.py setup' or launch interactive mode."
+            "RepoMIND LLM is not configured. Run 'python main.py setup' or launch interactive mode."
         )
 
